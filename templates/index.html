@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Vaultify 🔐 – Secure Notes & Password Vault</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="main-nav">
+      <div class="nav-left">
+        <div class="brand-logo">V</div>
+        <div class="nav-title-group">
+          <span class="nav-title">Vaultify</span>
+          <span class="nav-subtitle">Secure Password & Notes Vault</span>
+        </div>
+      </div>
+      <div class="nav-right">
+        <span id="nav-user-email" class="nav-user-email" style="display:none;"></span>
+        <button id="nav-logout-btn" class="btn btn-ghost" style="display:none;" onclick="logout()">Logout</button>
+        <button id="nav-login-btn" class="btn btn-secondary" onclick="openAuth('login')">Login</button>
+        <button id="nav-signup-btn" class="btn btn-primary" onclick="openAuth('signup')">Sign Up</button>
+      </div>
+    </header>
+
+    <!-- Main content area -->
+    <main class="main">
+      <!-- Landing Section -->
+      <section id="landing-section" class="landing">
+        <div class="landing-hero">
+          <h1>Protect what matters most.</h1>
+          <p class="landing-subtitle">
+            Vaultify is your personal encrypted vault for passwords, API keys, recovery codes, and sensitive notes —
+            built with Flask, JWT, and Fernet encryption.
+          </p>
+          <div class="landing-actions">
+            <button class="btn btn-primary" onclick="openAuth('signup')">Get Started</button>
+            <button class="btn btn-secondary" onclick="openAuth('login')">I already have an account</button>
+          </div>
+          <div class="landing-tags">
+            <span class="badge">🔒 End-to-end encryption</span>
+            <span class="badge">🛡️ JWT-secured APIs</span>
+            <span class="badge">👨‍💻 Built in Flask</span>
+          </div>
+        </div>
+        <div class="landing-panels">
+          <div class="card">
+            <div class="card-header">
+              <h3>Why Vaultify?</h3>
+            </div>
+            <div class="card-body">
+              <ul class="feature-list">
+                <li>Store passwords, tokens, and private notes safely.</li>
+                <li>Even if the database leaks, encrypted data stays unreadable.</li>
+                <li>Clean, simple web interface for everyday use.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Under the Hood</h3>
+            </div>
+            <div class="card-body">
+              <p class="tech-pill">Flask · SQLite · SQLAlchemy · JWT · Fernet · HTML · JavaScript</p>
+              <p class="card-subtitle">A full-stack project showing backend security, APIs, and UI integration.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Auth Section (separate page-like view) -->
+      <section id="auth-section" class="auth-page card" style="display:none;">
+        <div class="card-header">
+          <h3 id="auth-title">Welcome back</h3>
+          <p id="auth-subtitle" class="card-subtitle">Log in to access your encrypted vault.</p>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <label>Email</label>
+            <input id="email" placeholder="you@example.com" />
+          </div>
+          <div class="form-row">
+            <label>Password</label>
+            <input id="password" type="password" placeholder="Enter a strong password" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitAuth()">Continue</button>
+            <button class="btn btn-ghost" onclick="showLanding()">Back to Home</button>
+          </div>
+          <p id="auth-message" class="message message-info"></p>
+        </div>
+      </section>
+
+      <!-- App Section (vault dashboard) -->
+      <section id="app-section" class="grid-two" style="display:none;">
+        <!-- Create Item Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Add New Vault Item</h3>
+            <p class="card-subtitle">Store passwords, keys, or private notes securely.</p>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Title</label>
+              <input id="vault-title" placeholder="e.g., Bank Login / GitHub Token" />
+            </div>
+            <div class="form-row">
+              <label>Category</label>
+              <select id="vault-category">
+                <option value="note">Note</option>
+                <option value="password">Password</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Content</label>
+              <textarea id="vault-content" placeholder="username: john.doe&#10;password: ********"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="createItem()">Save to Vault</button>
+            <p id="vault-message" class="message message-info"></p>
+          </div>
+        </div>
+
+        <!-- Items + View Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Your Vault Items</h3>
+            <p class="card-subtitle">Select an item to view its decrypted content.</p>
+          </div>
+          <div class="card-body">
+            <ul id="items-list" class="items-list"></ul>
+
+            <!-- View Section -->
+            <div id="view-section" class="view-panel" style="display:none;">
+              <div class="view-header">
+                <h4 id="view-title"></h4>
+                <span id="view-category-pill" class="badge"></span>
+              </div>
+              <p class="view-label">Content</p>
+              <pre id="view-content" class="view-content"></pre>
+              <button class="btn btn-secondary" onclick="closeView()">Close</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+let token = localStorage.getItem("token") || null;
+let userEmail = localStorage.getItem("email") || null;
+let authMode = "login"; // or "signup"
+
+function updateNavForAuth() {
+  const emailSpan = document.getElementById("nav-user-email");
+  const logoutBtn = document.getElementById("nav-logout-btn");
+  const loginBtn = document.getElementById("nav-login-btn");
+  const signupBtn = document.getElementById("nav-signup-btn");
+
+  if (token && userEmail) {
+    emailSpan.style.display = "inline-block";
+    logoutBtn.style.display = "inline-flex";
+    loginBtn.style.display = "none";
+    signupBtn.style.display = "none";
+    emailSpan.innerText = userEmail;
+  } else {
+    emailSpan.style.display = "none";
+    logoutBtn.style.display = "none";
+    loginBtn.style.display = "inline-flex";
+    signupBtn.style.display = "inline-flex";
+    emailSpan.innerText = "";
+  }
+}
+
+function showLanding() {
+  document.getElementById("landing-section").style.display = "block";
+  document.getElementById("auth-section").style.display = "none";
+  document.getElementById("app-section").style.display = token ? "grid" : "none";
+}
+
+function openAuth(mode) {
+  authMode = mode; // 'login' or 'signup'
+  document.getElementById("landing-section").style.display = "none";
+  document.getElementById("app-section").style.display = "none";
+  document.getElementById("auth-section").style.display = "block";
+
+  const title = document.getElementById("auth-title");
+  const subtitle = document.getElementById("auth-subtitle");
+  const message = document.getElementById("auth-message");
+  message.innerText = "";
+
+  if (mode === "signup") {
+    title.innerText = "Create your Vaultify account";
+    subtitle.innerText = "Sign up to start storing secrets securely.";
+  } else {
+    title.innerText = "Welcome back";
+    subtitle.innerText = "Log in to access your encrypted vault.";
+  }
+}
+
+function showApp() {
+  document.getElementById("landing-section").style.display = "none";
+  document.getElementById("auth-section").style.display = "none";
+  document.getElementById("app-section").style.display = "grid";
+  updateNavForAuth();
+  loadItems();
+}
+
+async function submitAuth() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const msgEl = document.getElementById("auth-message");
+  msgEl.innerText = "";
+
+  if (!email || !password) {
+    msgEl.innerText = "Email and password are required.";
+    return;
+  }
+
+  if (authMode === "signup") {
+    // call signup
+    try {
+      const res = await fetch("/api/signup", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.innerText = data.error || "Signup failed.";
+        return;
+      }
+      msgEl.innerText = "Signup successful. You can log in now.";
+      authMode = "login";
+      document.getElementById("auth-title").innerText = "Welcome back";
+      document.getElementById("auth-subtitle").innerText = "Log in to access your encrypted vault.";
+    } catch (err) {
+      msgEl.innerText = "Network error.";
+    }
+  } else {
+    // call login
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.innerText = data.error || "Login failed.";
+        return;
+      }
+      token = data.token;
+      userEmail = email;
+      localStorage.setItem("token", token);
+      localStorage.setItem("email", email);
+      msgEl.innerText = "";
+      showApp();
+    } catch (err) {
+      msgEl.innerText = "Network error.";
+    }
+  }
+}
+
+function logout() {
+  token = null;
+  userEmail = null;
+  localStorage.removeItem("token");
+  localStorage.removeItem("email");
+  closeView();
+  updateNavForAuth();
+  showLanding();
+}
+
+async function createItem() {
+  const title = document.getElementById("vault-title").value.trim();
+  const content = document.getElementById("vault-content").value.trim();
+  const category = document.getElementById("vault-category").value;
+  const msgEl = document.getElementById("vault-message");
+  msgEl.innerText = "";
+
+  if (!title) {
+    msgEl.innerText = "Title is required.";
+    return;
+  }
+
+  try {
+    const res = await fetch("/api/vault", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({title, content, category})
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msgEl.innerText = data.error || "Failed to create item.";
+      return;
+    }
+    msgEl.innerText = "Item saved to vault.";
+    document.getElementById("vault-title").value = "";
+    document.getElementById("vault-content").value = "";
+    closeView();
+    loadItems();
+  } catch (err) {
+    msgEl.innerText = "Network error.";
+  }
+}
+
+async function loadItems() {
+  const listEl = document.getElementById("items-list");
+  listEl.innerHTML = "";
+
+  try {
+    const res = await fetch("/api/vault", {
+      headers: {"Authorization": "Bearer " + token}
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      listEl.innerHTML = "<li class='empty'>Error loading items.</li>";
+      return;
+    }
+    if (data.length === 0) {
+      listEl.innerHTML = "<li class='empty'>No items yet. Add your first secret on the left.</li>";
+      return;
+    }
+    data.forEach(item => {
+      const li = document.createElement("li");
+      li.className = "item-row";
+      li.innerHTML = `
+        <div class="item-main">
+          <div class="item-title">${item.title}</div>
+          <div class="item-meta">${item.category} · ${new Date(item.created_at).toLocaleString()}</div>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-small" onclick="viewItem(${item.id})">View</button>
+          <button class="btn btn-small btn-danger" onclick="deleteItem(${item.id})">Delete</button>
+        </div>
+      `;
+      listEl.appendChild(li);
+    });
+  } catch (err) {
+    listEl.innerHTML = "<li class='empty'>Network error.</li>";
+  }
+}
+
+async function viewItem(id) {
+  try {
+    const res = await fetch("/api/vault/" + id, {
+      headers: {"Authorization": "Bearer " + token}
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Failed to load item.");
+      return;
+    }
+
+    document.getElementById("view-title").innerText = data.title;
+    document.getElementById("view-category-pill").innerText = data.category;
+    document.getElementById("view-content").innerText = data.content;
+    document.getElementById("view-section").style.display = "block";
+  } catch (err) {
+    alert("Network error.");
+  }
+}
+
+function closeView() {
+  document.getElementById("view-section").style.display = "none";
+}
+
+// Initial view decision
+if (token) {
+  updateNavForAuth();
+  showApp();
+} else {
+  updateNavForAuth();
+  showLanding();
+}
+</script>
+</body>
+</html>
