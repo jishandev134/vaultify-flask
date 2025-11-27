@@ -33,8 +33,6 @@ A powerful project to showcase backend security, API development, authentication
 
 ## 🖥️ Live Demo
 🔗 **Live App:** https://vaultify-191h.onrender.com/
-
-🔗 **GitHub Repository:** https://github.com/jishandev134/vaultify-flask
 ---
 
 ## 📂 Project Structure
