@@ -6,6 +6,11 @@
 [![Render](https://img.shields.io/badge/Deployed%20on-Render-46c8ff?logo=render&logoColor=white)](https://render.com/)
 [![GitHub stars](https://img.shields.io/github/stars/jishandev134/vaultify-flask?style=social)](https://github.com/jishandev134/vaultify-flask/stargazers)
 
+> [!IMPORTANT]
+> **Evolution Notice:** This repository contains the initial monolithic prototype of Vaultify. It was built to demonstrate core competencies in **Stateless Authentication (JWT)** and **Symmetric Encryption**. I am currently developing **Vaultify-Pro**, which features a modular architecture, PostgreSQL, Argon2id hashing, and AWS KMS integration.
+
+---
+
 **Vaultify** is a **secure web application** that allows users to store **passwords, API keys, recovery codes, credentials, and confidential notes** safely in an encrypted vault using **Fernet AES-256 encryption**, protected with **JWT-based authentication**.
 
 A powerful project to showcase backend security, API development, authentication, encryption practices, UI and deployment skills.
